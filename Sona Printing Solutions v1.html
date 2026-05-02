@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5" />
+<title>Sona Printing Solutions — A Bengaluru press</title>
+<meta name="description" content="Sona Printing Solutions — full-service press in Mahalakshmi Layout, Bengaluru. Offset, digital, foil, signage, packaging." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Geist:wght@300;400;500;600&family=Fraunces:ital,wght@0,400;0,500;1,400&family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="styles.css" />
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+<script type="text/babel" src="components.jsx"></script>
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "accent": "magenta",
+  "headlineStyle": "italic",
+  "navStyle": "centered",
+  "darkMode": false,
+  "showMarquee": true,
+  "fontPair": "instrument-geist"
+}/*EDITMODE-END*/;
+
+const CONTACT = {
+  phone: "+91 00000 00000",
+  email: "hello@sonaprinting.in",
+  // WhatsApp Business click-to-chat (placeholder number, formatted with country code, no + or spaces)
+  waLink: "https://wa.me/910000000000?text=Hi%20Sona%20Printing%20Solutions%2C%20I%27d%20like%20to%20discuss%20a%20project.",
+  // Google Maps link from user
+  mapLink: "https://share.google/W6TEhW5oKjEvou4Hj"
+};
+
+const LOGO_SRC = "assets/sona-logo.jpg";
+
+// ----- Active section tracking via IntersectionObserver -----
+function useActiveSection(ids) {
+  const [active, setActive] = useState(ids[0]);
+  useEffect(() => {
+    const els = ids.map(id => document.getElementById(id)).filter(Boolean);
+    if (!els.length) return;
+    const io = new IntersectionObserver((entries) => {
+      const visible = entries
+        .filter(e => e.isIntersecting)
+        .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+      if (visible[0]) setActive(visible[0].target.id);
+    }, { rootMargin: "-40% 0px -50% 0px", threshold: [0, 0.2, 0.5, 1] });
+    els.forEach(el => io.observe(el));
+    return () => io.disconnect();
+  }, [ids.join(",")]);
+  return active;
+}
+
+// ----- Reveal-on-scroll -----
+function useReveal() {
+  useEffect(() => {
+    const els = document.querySelectorAll(".reveal:not(.in)");
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
+    }, { rootMargin: "-10% 0px -10% 0px" });
+    els.forEach(el => io.observe(el));
+    // Auto-tag common children
+    const auto = document.querySelectorAll("section .section-head > *, section .section-head > * > *, .vm, .machine, .svc, .story, .gallery-item, .contact-row, .form, .logo-cell");
+    auto.forEach((el, i) => {
+      if (!el.classList.contains("reveal")) {
+        el.classList.add("reveal");
+        if (i % 3 === 1) el.classList.add("delay-1");
+        if (i % 3 === 2) el.classList.add("delay-2");
+        io.observe(el);
+      }
+    });
+    return () => io.disconnect();
+  }, []);
+}
+
+function App() {
+  const [tweaks, setTweak] = useTweaks(TWEAK_DEFAULTS);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const ids = SECTIONS.map(s => s.id);
+  const active = useActiveSection(ids);
+  useReveal();
+
+  // Apply accent tweak
+  useEffect(() => {
+    const map = {
+      magenta: "#ec008c",
+      cyan: "#00aeef",
+      yellow: "#d4b800",
+      black: "#1a1814"
+    };
+    document.documentElement.style.setProperty("--accent", map[tweaks.accent] || map.magenta);
+    document.documentElement.dataset.headline = tweaks.headlineStyle;
+    document.documentElement.dataset.dark = tweaks.darkMode ? "1" : "0";
+    document.documentElement.dataset.fontpair = tweaks.fontPair;
+  }, [tweaks]);
+
+  // Dark mode tokens
+  useEffect(() => {
+    const r = document.documentElement.style;
+    if (tweaks.darkMode) {
+      r.setProperty("--paper", "#15140f");
+      r.setProperty("--paper-2", "#1d1c16");
+      r.setProperty("--ink", "#f3efe5");
+      r.setProperty("--ink-2", "#bfb9aa");
+      r.setProperty("--ink-3", "#7a766c");
+      r.setProperty("--rule", "#2a2823");
+      r.setProperty("--rule-2", "#23211c");
+    } else {
+      ["--paper","--paper-2","--ink","--ink-2","--ink-3","--rule","--rule-2"].forEach(k => r.removeProperty(k));
+    }
+  }, [tweaks.darkMode]);
+
+  // Font pair
+  useEffect(() => {
+    const r = document.documentElement.style;
+    if (tweaks.fontPair === "fraunces-mono") {
+      r.setProperty("--serif", "'Fraunces', Georgia, serif");
+    } else if (tweaks.fontPair === "instrument-geist") {
+      r.setProperty("--serif", "'Instrument Serif', Georgia, serif");
+    } else if (tweaks.fontPair === "playfair-inter") {
+      r.setProperty("--serif", "'Playfair Display', Georgia, serif");
+      r.setProperty("--sans", "'Inter', Helvetica, sans-serif");
+    }
+  }, [tweaks.fontPair]);
+
+  return (
+    <>
+      <Nav logoSrc={LOGO_SRC} active={active} onOpenMenu={() => setMenuOpen(true)} contact={CONTACT} />
+      <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} logoSrc={LOGO_SRC} contact={CONTACT} />
+
+      <main>
+        <Hero contact={CONTACT} />
+        {tweaks.showMarquee && (
+          <Marquee items={["Offset", "Digital", "Foil & Spot UV", "Screen", "Large Format", "Signage", "Binding", "Packaging", "Stationery", "Stall Branding"]} />
+        )}
+        <Services />
+        <Machines />
+        <Innovation />
+        <Stories />
+        <Gallery />
+        <Contact contact={CONTACT} />
+      </main>
+
+      <Footer logoSrc={LOGO_SRC} contact={CONTACT} />
+      <WhatsAppFab link={CONTACT.waLink} />
+
+      <TweaksPanel title="Tweaks">
+        <TweakSection label="Brand accent" />
+        <TweakRadio
+          label="Colour"
+          value={tweaks.accent}
+          options={[
+            {value: "magenta", label: "M"},
+            {value: "cyan",    label: "C"},
+            {value: "yellow",  label: "Y"},
+            {value: "black",   label: "K"},
+          ]}
+          onChange={(v) => setTweak("accent", v)}
+        />
+        <TweakSection label="Typography" />
+        <TweakSelect
+          label="Pairing"
+          value={tweaks.fontPair}
+          options={[
+            {value: "instrument-geist", label: "Instrument × Geist"},
+            {value: "fraunces-mono",    label: "Fraunces × Geist"},
+            {value: "playfair-inter",   label: "Playfair × Inter"},
+          ]}
+          onChange={(v) => setTweak("fontPair", v)}
+        />
+        <TweakSection label="Display" />
+        <TweakToggle label="Dark mode"     value={tweaks.darkMode}    onChange={(v) => setTweak("darkMode", v)} />
+        <TweakToggle label="Service marquee" value={tweaks.showMarquee} onChange={(v) => setTweak("showMarquee", v)} />
+      </TweaksPanel>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+
+</body>
+</html>
